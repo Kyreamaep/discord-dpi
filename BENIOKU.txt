@@ -1,0 +1,27 @@
+﻿DISCORD DPI
+
+KURULUM
+1. Zip'i bir klasöre çıkar (zip'in içinden çalıştırma).
+2. KUR dosyasına çift tıkla. "Windows bilgisayarınızı korudu" derse: Ek bilgi > Yine de çalıştır.
+3. Bundan sonra Discord'u masaüstündeki "Discord DPI" ile aç.
+   Normal Discord simgesiyle açarsan engel yine çıkar.
+
+Discord kurulu değilse resmi kurulumunu indirip kurar. Kuruluysa ona dokunmaz.
+Yönetici izni gerekmez.
+
+NE YAPAR
+- Sadece Discord'u etkiler. Oyunlara, tarayıcıya, Windows ayarlarına dokunmaz.
+- Her açılışta o internette çalışan yöntemi kendisi bulur (ev, yurt, telefon interneti).
+- Discord'u tamamen kapatınca (sağ alttaki simgeden) o da 1 dakika içinde kapanır.
+- Şifreni ve mesajlarını göremez, trafik şifreli geçer.
+- VPN değildir, IP adresini gizlemez.
+- Discord'un bağlandığı sunucuların adları bilgisayarındaki son-oturum.log dosyasına yazılır,
+  bir yere gönderilmez.
+- Program, içindeki DiscordDPI.cs kodundan senin bilgisayarında derlenir. Kodu açıp okuyabilirsin.
+
+ÇALIŞMAZSA
+- Eski GoodbyeDPI, Zapret, SplitWire veya VPN açıksa kapatıp tekrar dene.
+- Olmazsa %USERPROFILE%\DiscordDPI\son-oturum.log dosyasını programı atan kişiye gönder.
+
+KALDIRMA
+KALDIR dosyasına çift tıkla.

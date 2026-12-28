@@ -23,6 +23,9 @@ if errorlevel 1 (
   echo Derleme olmadi. Yukaridaki yaziyi gonder.
   goto son
 )
+rem Yarim kalmis proxy kurali varsa geri al, surum secimini varsayilana (klasik) dondur
+start "" /b /wait "%DST%\DiscordDPI.exe" --temizle
+del /q "%DST%\surum.txt" 2>nul
 
 call :discordvarmi
 if not errorlevel 1 goto kisayol
@@ -44,7 +47,7 @@ goto son
 rem --- Discord kurulu mu? 0 = evet. Kuruluysa hicbir seyine dokunulmaz.
 :discordvarmi
 for /d %%D in ("%DIS%\app-*") do if exist "%%D\Discord.exe" exit /b 0
-for /d %%D in ("%DIS%\phoenix-*") do exit /b 0
+for /d %%D in ("%DIS%\phoenix-*") do if exist "%%D\Discord.exe" exit /b 0
 exit /b 1
 
 :discordkur

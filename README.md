@@ -1,6 +1,6 @@
 # Discord DPI
 
-Türkiye'deki Discord engelini **sadece Discord için** aşan küçük bir Windows başlatıcısı. Oyunlara, tarayıcıya ve Windows ayarlarına dokunmaz.
+Türkiye'deki Discord engelini **sadece Discord için** aşan küçük bir Windows başlatıcısı. Hem klasik Discord'la hem Rust ile yazılan yeni sürümle (Phoenix) çalışır, hangisini kullandığını kendisi algılar.
 
 ## Kurulum
 
@@ -8,7 +8,7 @@ Türkiye'deki Discord engelini **sadece Discord için** aşan küçük bir Windo
 2. `KUR` dosyasına çift tıkla. "Windows bilgisayarınızı korudu" derse: **Ek bilgi > Yine de çalıştır**.
 3. "Kuruldu" yazısını görünce pencereyi kapat.
 
-Discord kurulu değilse resmi kurulum dosyasını (yaklaşık 160 MB) Discord'un kendi sunucusundan indirir, Discord Inc. imzasını doğrular ve kurar. Kuruluysa ona dokunmaz.
+Discord kurulu değilse resmi kurulum dosyasını (yaklaşık 160 MB) Discord'un kendi sunucusundan indirir, Discord Inc. imzasını doğrular ve kurar. Kuruluysa ona dokunmaz. Kurduğu sürüm klasik Discord'dur.
 
 Yönetici izni gerekmez.
 
@@ -22,6 +22,14 @@ Yönetici izni gerekmez.
 - **Güncellemek:** Yeni zip'i indirip `KUR`'u tekrar çalıştır. Discord DPI o sırada kapanır, sonra yeniden aç.
 - **Kaldırmak:** `KALDIR` dosyasına çift tıkla. Discord'un kendisi silinmez.
 
+## Rust sürümü (Phoenix)
+
+- Varsayılan her zaman klasik Discord'dur. Rust sürümü şimdilik Discord'un izin verdiği hesaplarda (Nitro erken erişim) açılıyor.
+- İznin varsa Discord'un kendi ayarlarından Rust sürümüne geç. Discord DPI bunu birkaç saniyede fark eder, sonraki açılışlarda da o sürümü açar. Klasiğe dönersen ona da uyar.
+- **"No Access"** yazarsa hesabında izin yoktur, engelle ilgisi yok. "Çıkış Yap"a basma; Discord'u kapat, `KUR`'u tekrar çalıştır, klasik açılır.
+- Rust sürümü proxy'yi sadece Windows ayarından okuyor. Bu yüzden **yalnızca o açıkken** Windows'a "Discord adresleri bu programdan geçsin, gerisi doğrudan gitsin" kuralı eklenir, Discord kapanınca eski ayar geri gelir. Bilgisayar aniden kapanırsa sonraki Windows açılışında geri alınır.
+- Bu kural açıkken tarayıcıdaki discord.com da bu programdan geçer. Bilgisayarda zaten başka bir proxy ayarı varsa ona dokunulmaz, o durumda Rust sürümü bağlanamayabilir.
+
 ## Nasıl çalışır
 
 - Bilgisayarında, sadece `127.0.0.1`'i dinleyen küçük bir proxy açar ve Discord'u bu proxy ile başlatır.
@@ -29,7 +37,7 @@ Yönetici izni gerekmez.
 - Her açılışta 9 bölme yöntemini dener, o internette çalışanı seçer.
 - Discord tamamen kapanınca kendisi de kapanır.
 
-Sürücü, Windows hizmeti veya DLL kullanmaz.
+Sürücü, Windows hizmeti veya DLL kullanmaz. Klasik Discord'da hiçbir Windows ayarını değiştirmez.
 
 ## Güvenlik
 
@@ -49,7 +57,7 @@ Sürücü, Windows hizmeti veya DLL kullanmaz.
 
 - Şimdiye kadar tek bir internet bağlantısında denendi (yazışma, güncelleme ve ses çalışıyor). Her sağlayıcıda çalışacağının garantisi yok.
 - Discord'u sıfırdan kurma adımında indirme ve imza kontrolü denendi, temiz bir bilgisayarda baştan sona henüz denenmedi.
-- Discord'un yeni "Phoenix" sürümü denenmedi.
+- Rust sürümünde bağlantı, geçiş ve kapanış denendi; izinli bir hesapla yazışma ve ses henüz denenmedi.
 - Akıllı Uygulama Denetimi açık olan Windows 11 bilgisayarlarda engellenebilir.
 
 Yöntemler için [ByeDPI](https://github.com/hufrea/byedpi), [zapret](https://github.com/bol-van/zapret) ve [SplitWire-Turkey](https://github.com/cagritaskn/SplitWire-Turkey) projelerinin belgelerinden yararlanıldı. Discord Inc. ile bir bağlantısı yoktur.

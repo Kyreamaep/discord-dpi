@@ -1,5 +1,7 @@
 // DiscordDPI: Discord'u sadece kendisini etkileyen yerel bir DPI asim proxy'siyle acar.
-// - Surucu, hizmet, yonetici izni, DLL yok. Sistem proxy/DNS ayarina dokunmaz.
+// - Surucu, hizmet, yonetici izni, DLL yok.
+// - Klasik Discord'da Windows ayarina dokunmaz. Rust surumu (Phoenix) proxy'yi sadece Windows ayarindan
+//   okudugu icin, o acikken "yalniz Discord adresleri" kurali eklenir ve kapaninca geri alinir (WinProxy).
 // - Sadece 127.0.0.1 dinler. Sifreyi COZMEZ: TLS verisi oldugu gibi gecer, sertifikayi Discord dogrular.
 // - Yaptigi tek sey: ilk paketi (ClientHello) sunucu adinin ortasindan bolmek ve DNS'i sifreli sormak.
 // - Discord kapaninca kendisi de kapanir.
@@ -17,6 +19,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
 static class Program
 {
@@ -39,6 +42,14 @@ static class Program
         // Test icin: DiscordDPI.exe --sadece-proxy 18080
         bool proxyOnly = args.Length == 2 && args[0] == "--sadece-proxy";
 
+        // KUR, KALDIR ve Windows acilisi kullanir: yarim kalmis proxy kuralini geri alir.
+        if (args.Length == 1 && args[0] == "--temizle")
+        {
+            bool alone;
+            using (new Mutex(true, "DiscordDPI", out alone)) if (alone) WinProxy.Restore();
+            return 0;
+        }
+
         // KUR.cmd kullanir: DiscordDPI.exe --discord-indir <dosya>  (resmi kurulum dosyasini indirir)
         if (args.Length == 2 && args[0] == "--discord-indir") return DownloadSetup(args[1]);
 
@@ -53,6 +64,7 @@ static class Program
                 return 0;
             }
             try { File.WriteAllText(logPath, ""); } catch { }
+            if (!proxyOnly) WinProxy.Restore();   // onceki oturum yarim kaldiysa
 
             var listener = new TcpListener(IPAddress.Loopback, proxyOnly ? int.Parse(args[1]) : 0);
             listener.Start();
@@ -65,7 +77,7 @@ static class Program
             bool ok = Calibrate();
             if (proxyOnly) { Thread.Sleep(Timeout.Infinite); return 0; }
 
-            if (!File.Exists(Path.Combine(Root, "Update.exe")))
+            if (!Directory.Exists(Root) || (!HasClassic() && PhoenixExe() == null))
             {
                 MessageBox.Show("Discord bulunamadi:\n" + Root, "DiscordDPI");
                 return 1;
@@ -75,7 +87,8 @@ static class Program
                 "Once internetin calistigina bak. Calisiyorsa bu agdaki engel bu programla asilamiyor.\n" +
                 "Ayrinti: " + logPath + "\n\nYine de Discord acilsin mi?",
                 "DiscordDPI", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return 1;
-            Supervise(show);
+            try { Supervise(show); }
+            finally { WinProxy.Restore(); }
             Log("Discord kapandi, cikiliyor");
             return 0;
         }
@@ -133,16 +146,72 @@ static class Program
 
     static string ProxyArg { get { return "--proxy-server=http://127.0.0.1:" + port; } }
 
+    // Hangi surum acilacak: once su an acik olan, yoksa son kullanilan (surum.txt), yoksa klasik.
+    static bool phoenix;
+    static string PrefFile { get { return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "surum.txt"); } }
+
+    static bool HasClassic()
+    {
+        foreach (string d in Directory.GetDirectories(Root, "app-*"))
+            if (File.Exists(Path.Combine(d, "Discord.exe"))) return true;
+        return false;
+    }
+
+    static string PhoenixExe()
+    {
+        try
+        {
+            // Discord'un kendi kaydi: hangi Phoenix surumu kullanilacak
+            var m = Regex.Match(File.ReadAllText(Path.Combine(Root, "install-state\\phoenix.toml")), "next\\s*=\\s*\"([0-9.]+)\"");
+            string e = Path.Combine(Root, "phoenix-" + m.Groups[1].Value + "\\Discord.exe");
+            if (m.Success && File.Exists(e)) return e;
+        }
+        catch { }
+        string best = null; Version bestV = new Version(0, 0);
+        foreach (string d in Directory.GetDirectories(Root, "phoenix-*"))
+        {
+            Version v;
+            string e = Path.Combine(d, "Discord.exe");
+            if (Version.TryParse(Path.GetFileName(d).Substring(8), out v) && v > bestV && File.Exists(e)) { best = e; bestV = v; }
+        }
+        return best;
+    }
+
+    // 1 = Phoenix, 0 = klasik, -1 = hicbiri ya da ikisi birden (gecis ani)
+    static int RunningKind(List<Proc> ps)
+    {
+        bool p = ps.Exists(x => x.Phoenix && x.Main), c = ps.Exists(x => !x.Phoenix && x.Main);
+        return p == c ? -1 : p ? 1 : 0;
+    }
+
+    static bool ChoosePhoenix(List<Proc> ps)
+    {
+        if (PhoenixExe() == null) return false;
+        if (!HasClassic()) return true;
+        int k = RunningKind(ps);
+        if (k >= 0) return k == 1;
+        try { return File.ReadAllText(PrefFile).Trim() == "rust"; } catch { return false; }
+    }
+
+    static void SetKind(bool p)
+    {
+        phoenix = p;
+        try { File.WriteAllText(PrefFile, p ? "rust" : "klasik"); } catch { }
+        Log("Discord surumu: " + (p ? "Rust (Phoenix)" : "klasik"));
+        if (p) WinProxy.Apply(port); else WinProxy.Restore();
+    }
+
     static void StartDiscord()
     {
-        // Normalde klasik surum (app-*) acilir. Yeni "Phoenix" surumu aciksa ya da klasik surum yoksa
-        // Discord'un kendi baslaticisi kullanilir; Phoenix proxy'yi ortam degiskeninden okur.
-        bool classic = Directory.GetDirectories(Root, "app-*").Length > 0
-            && !DiscordProcs().Exists(p => p.Phoenix);
-        var psi = new ProcessStartInfo(Path.Combine(Root, classic ? "Update.exe" : "Discord.exe"));
-        if (classic) psi.Arguments = "--processStart Discord.exe --process-start-args \"" + ProxyArg + "\"";
+        ProcessStartInfo psi;
+        if (phoenix) psi = new ProcessStartInfo(PhoenixExe());
+        else
+        {
+            psi = new ProcessStartInfo(Path.Combine(Root, "Update.exe"));
+            psi.Arguments = "--processStart Discord.exe --process-start-args \"" + ProxyArg + "\"";
+        }
         psi.UseShellExecute = false;
-        psi.WorkingDirectory = Root;
+        psi.WorkingDirectory = Path.GetDirectoryName(psi.FileName);
         // Discord'un guncelleyicisi proxy'yi buradan okur; sadece bu surece ve cocuklarina gecer.
         // (Klasik surum ALL_PROXY'yi okuyor, HTTPS_PROXY'yi yok sayiyor.)
         foreach (string v in new[] { "ALL_PROXY", "HTTPS_PROXY", "HTTP_PROXY" })
@@ -150,7 +219,7 @@ static class Program
         Process.Start(psi);
     }
 
-    class Proc { public int Id; public string Cmd; public DateTime Started; public bool Phoenix; }
+    class Proc { public int Id; public string Cmd; public DateTime Started; public bool Phoenix, Main; }
 
     static List<Proc> DiscordProcs()
     {
@@ -161,10 +230,14 @@ static class Program
         {
             string path = o["ExecutablePath"] as string;
             if (path == null || !path.StartsWith(Root + "\\", StringComparison.OrdinalIgnoreCase)) continue;
+            string cmd = (o["CommandLine"] as string) ?? "";
+            bool ph = path.StartsWith(Root + "\\phoenix-", StringComparison.OrdinalIgnoreCase);
             list.Add(new Proc {
                 Id = Convert.ToInt32(o["ProcessId"]),
-                Phoenix = path.StartsWith(Root + "\\phoenix-", StringComparison.OrdinalIgnoreCase),
-                Cmd = (o["CommandLine"] as string) ?? "",
+                Phoenix = ph,
+                Main = path.EndsWith("\\Discord.exe", StringComparison.OrdinalIgnoreCase) && cmd.IndexOf("--type=") < 0
+                    && (ph || path.StartsWith(Root + "\\app-", StringComparison.OrdinalIgnoreCase)),
+                Cmd = cmd,
                 Started = ManagementDateTimeConverter.ToDateTime((string)o["CreationDate"]) });
         }
         return list;
@@ -190,9 +263,10 @@ static class Program
     static void Supervise(EventWaitHandle show)
     {
         var ps = DiscordProcs();
+        SetKind(ChoosePhoenix(ps));
         if (ps.Count > 0) { Log("Discord proxy'siz acikti, yeniden baslatiliyor"); KillDiscord(ps); }
         StartDiscord();
-        int empty = 0, restarts = 0;
+        int empty = 0, restarts = 0, changed = 0;
         DateTime lastRestart = DateTime.MinValue;
         while (empty < 8)               // ~40 sn hic Discord sureci yoksa cik
         {
@@ -203,6 +277,10 @@ static class Program
                 if ((DateTime.Now - lastRestart).TotalMinutes > 10) restarts = 0;
                 ps = DiscordProcs();
                 empty = ps.Count == 0 ? empty + 1 : 0;
+                // Discord ayarlarindan surum degistirildiyse uy (iki kontrol ust uste gorulunce)
+                int kind = RunningKind(ps);
+                changed = kind >= 0 && (kind == 1) != phoenix ? changed + 1 : 0;
+                if (changed >= 2) { SetKind(kind == 1); changed = 0; }
                 if (restarts < 3 && RunningWithoutProxy(ps, 10))
                 {
                     restarts++; lastRestart = DateTime.Now;
@@ -236,6 +314,13 @@ static class Program
         cs.ReadTimeout = 30000;
         string head = ReadHead(cs);
         if (head == null) return;
+        if (head.StartsWith("GET " + WinProxy.PacPath + " "))
+        {
+            string pac = WinProxy.Pac(port);
+            Send(cs, "HTTP/1.1 200 OK\r\nContent-Type: application/x-ns-proxy-autoconfig\r\nContent-Length: "
+                + pac.Length + "\r\nConnection: close\r\n\r\n" + pac);
+            return;
+        }
         var m = Regex.Match(head, @"^CONNECT ([A-Za-z0-9.\-]+):(\d+) HTTP/1\.[01]\r\n");
         if (!m.Success) { Send(cs, "HTTP/1.1 405 Method Not Allowed\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"); return; }
         string host = m.Groups[1].Value.ToLowerInvariant();
@@ -548,7 +633,7 @@ static class Program
         return new List<IPAddress>();
     }
 
-    static void Log(string s)
+    internal static void Log(string s)
     {
         lock (LogLock)
             try
@@ -558,5 +643,120 @@ static class Program
                 File.AppendAllText(logPath, DateTime.Now.ToString("HH:mm:ss ") + s + "\r\n");
             }
             catch { }
+    }
+}
+
+// Phoenix icin gecici Windows proxy kurali. Kural sadece Discord adreslerini bu programa yollar, gerisi dogrudan gider.
+// Eski ayar proxy-yedek.txt'de durur; bilgisayar aniden kapanirsa sonraki Windows acilisinda geri alinir (RunOnce).
+static class WinProxy
+{
+    public const string PacPath = "/discord-dpi.pac";
+    const string RunOnce = @"Software\Microsoft\Windows\CurrentVersion\RunOnce";
+    const int Manual = 2, AutoUrl = 4;
+
+    [StructLayout(LayoutKind.Explicit)]
+    struct Val { [FieldOffset(0)] public int I; [FieldOffset(0)] public IntPtr P; [FieldOffset(0)] public System.Runtime.InteropServices.ComTypes.FILETIME T; }
+    [StructLayout(LayoutKind.Sequential)] struct Opt { public int Id; public Val V; }
+    [StructLayout(LayoutKind.Sequential)] struct OptList { public int Size; public IntPtr Conn; public int Count, Err; public IntPtr Opts; }
+    [DllImport("wininet.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern bool InternetSetOptionW(IntPtr h, int option, IntPtr buf, int len);
+    [DllImport("wininet.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern bool InternetQueryOptionW(IntPtr h, int option, IntPtr buf, ref int len);
+
+    static string Backup { get { return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "proxy-yedek.txt"); } }
+    static bool Ours(string url) { return url.StartsWith("http://127.0.0.1:") && url.EndsWith(PacPath); }
+
+    public static string Pac(int port)
+    {
+        return "function FindProxyForURL(u,h){h=h.toLowerCase();"
+            + "if(u.substring(0,5)!='http:'&&/(^|\\.)(discord\\.com|discord\\.gg|discordapp\\.com|discordapp\\.net|discord\\.media)$/.test(h))"
+            + "return 'PROXY 127.0.0.1:" + port + "; DIRECT';return 'DIRECT';}";
+    }
+
+    public static void Apply(int port)
+    {
+        try
+        {
+            int flags; string url;
+            Read(out flags, out url);
+            if (!Ours(url))
+            {
+                if ((flags & Manual) != 0 || ((flags & AutoUrl) != 0 && url != ""))
+                {
+                    Program.Log("Windows'ta baska bir proxy ayari var, dokunulmadi; Rust surumu baglanamayabilir");
+                    return;
+                }
+                File.WriteAllText(Backup, flags + "\n" + url);
+            }
+            else flags &= ~AutoUrl;
+            using (var k = Registry.CurrentUser.CreateSubKey(RunOnce))
+                k.SetValue("DiscordDPI", "\"" + Application.ExecutablePath + "\" --temizle");
+            Write(flags | AutoUrl, "http://127.0.0.1:" + port + PacPath);
+            Program.Log("proxy kurali eklendi (sadece Discord adresleri)");
+        }
+        catch (Exception e) { Program.Log("proxy kurali eklenemedi: " + e.Message); }
+    }
+
+    public static void Restore()
+    {
+        try
+        {
+            int flags; string url;
+            Read(out flags, out url);
+            if (Ours(url))      // baska biri degistirdiyse dokunma
+            {
+                int oldFlags = flags & ~AutoUrl; string oldUrl = "";
+                if (File.Exists(Backup))
+                {
+                    string[] b = File.ReadAllText(Backup).Split('\n');
+                    int f;
+                    if (int.TryParse(b[0], out f)) { oldFlags = f; oldUrl = b.Length > 1 ? b[1] : ""; }
+                }
+                Write(oldFlags, oldUrl);
+                Program.Log("proxy kurali geri alindi");
+            }
+            File.Delete(Backup);
+            using (var k = Registry.CurrentUser.OpenSubKey(RunOnce, true))
+                if (k != null) k.DeleteValue("DiscordDPI", false);
+        }
+        catch (Exception e) { Program.Log("proxy kurali geri alinamadi: " + e.Message); }
+    }
+
+    static OptList Make(int flags, string url, out IntPtr opts)
+    {
+        int size = Marshal.SizeOf(typeof(Opt));
+        opts = Marshal.AllocHGlobal(size * 2);
+        var a = new Opt(); a.Id = 1; a.V.I = flags;                          // INTERNET_PER_CONN_FLAGS
+        var b = new Opt(); b.Id = 4;                                         // INTERNET_PER_CONN_AUTOCONFIG_URL
+        if (!string.IsNullOrEmpty(url)) b.V.P = Marshal.StringToHGlobalUni(url);
+        Marshal.StructureToPtr(a, opts, false);
+        Marshal.StructureToPtr(b, new IntPtr(opts.ToInt64() + size), false);
+        var l = new OptList(); l.Size = Marshal.SizeOf(typeof(OptList)); l.Count = 2; l.Opts = opts;
+        return l;
+    }
+
+    static void Read(out int flags, out string url)
+    {
+        IntPtr opts;
+        var l = Make(0, null, out opts);
+        IntPtr buf = Marshal.AllocHGlobal(l.Size);
+        Marshal.StructureToPtr(l, buf, false);
+        int len = l.Size;
+        if (!InternetQueryOptionW(IntPtr.Zero, 75, buf, ref len)) throw new System.ComponentModel.Win32Exception();
+        var a = (Opt)Marshal.PtrToStructure(opts, typeof(Opt));
+        var b = (Opt)Marshal.PtrToStructure(new IntPtr(opts.ToInt64() + Marshal.SizeOf(typeof(Opt))), typeof(Opt));
+        flags = a.V.I;
+        url = b.V.P == IntPtr.Zero ? "" : Marshal.PtrToStringUni(b.V.P);
+    }
+
+    static void Write(int flags, string url)
+    {
+        IntPtr opts;
+        var l = Make(flags, url, out opts);
+        IntPtr buf = Marshal.AllocHGlobal(l.Size);
+        Marshal.StructureToPtr(l, buf, false);
+        if (!InternetSetOptionW(IntPtr.Zero, 75, buf, l.Size)) throw new System.ComponentModel.Win32Exception();
+        InternetSetOptionW(IntPtr.Zero, 39, IntPtr.Zero, 0);                 // ayar degisti
+        InternetSetOptionW(IntPtr.Zero, 37, IntPtr.Zero, 0);                 // yenile
     }
 }

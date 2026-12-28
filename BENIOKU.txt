@@ -7,10 +7,13 @@ KURULUM
    Normal Discord simgesiyle açarsan engel yine çıkar.
 
 Discord kurulu değilse resmi kurulumunu indirip kurar. Kuruluysa ona dokunmaz.
+Hem klasik Discord'la hem yeni Rust sürümüyle çalışır, hangisini kullandığını kendisi anlar.
 Yönetici izni gerekmez.
 
 NE YAPAR
-- Sadece Discord'u etkiler. Oyunlara, tarayıcıya, Windows ayarlarına dokunmaz.
+- Sadece Discord adreslerini etkiler. Oyunlara ve diğer sitelere dokunmaz.
+- Klasik Discord'da Windows ayarı değişmez. Rust sürümü açıkken Windows'a yalnız Discord adresleri
+  için geçici bir proxy kuralı eklenir, Discord kapanınca geri alınır.
 - Her açılışta o internette çalışan yöntemi kendisi bulur (ev, yurt, telefon interneti).
 - Discord'u tamamen kapatınca (sağ alttaki simgeden) o da 1 dakika içinde kapanır.
 - Şifreni ve mesajlarını göremez, trafik şifreli geçer.
@@ -18,6 +21,10 @@ NE YAPAR
 - Discord'un bağlandığı sunucuların adları bilgisayarındaki son-oturum.log dosyasına yazılır,
   bir yere gönderilmez.
 - Program, içindeki DiscordDPI.cs kodundan senin bilgisayarında derlenir. Kodu açıp okuyabilirsin.
+
+RUST SÜRÜMÜ
+- Varsayılan klasik Discord'dur. Hesabında izin varsa (Nitro) Discord'un ayarlarından geç, gerisi otomatik.
+- "No Access" yazarsa hesabında izin yok demektir. Çıkış yapma; Discord'u kapat, KUR'u tekrar çalıştır.
 
 ÇALIŞMAZSA
 - Eski GoodbyeDPI, Zapret, SplitWire veya VPN açıksa kapatıp tekrar dene.

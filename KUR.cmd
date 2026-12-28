@@ -38,6 +38,7 @@ if errorlevel 1 (
 )
 echo.
 echo Kuruldu. Bundan sonra Discord'u masaustundeki "Discord DPI" ile ac.
+call :imza
 goto son
 
 rem --- Discord kurulu mu? 0 = evet. Kuruluysa hicbir seyine dokunulmaz.
@@ -87,6 +88,19 @@ set "ICON="
 if exist "%DIS%\app.ico" set ICON=/win32icon:"%DIS%\app.ico"
 "%CSC%" /nologo /optimize+ /target:winexe /out:"%DST%\DiscordDPI.exe" %ICON% /r:System.Management.dll /r:System.Windows.Forms.dll "%DST%\DiscordDPI.cs"
 exit /b %errorlevel%
+
+:imza
+echo.
+echo   made by
+echo.
+echo   #  #  #   #  ###   ####   ##   #   #
+echo   # #    # #   #  #  #     #  #  ## ##
+echo   ##      #    ###   ###   ####  # # #
+echo   # #     #    # #   #     #  #  #   #
+echo   #  #    #    #  #  ####  #  #  #   #
+echo.
+echo   github.com/Kyreamaep/discord-dpi
+exit /b 0
 
 :son
 echo.

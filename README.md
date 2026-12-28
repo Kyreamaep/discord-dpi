@@ -42,3 +42,7 @@ Sürücü, Windows hizmeti veya DLL kullanmaz.
 - Akıllı Uygulama Denetimi açık olan Windows 11 bilgisayarlarda engellenebilir.
 
 Yöntemler için [ByeDPI](https://github.com/hufrea/byedpi), [zapret](https://github.com/bol-van/zapret) ve [SplitWire-Turkey](https://github.com/cagritaskn/SplitWire-Turkey) projelerinin belgelerinden yararlanıldı. Discord Inc. ile bir bağlantısı yoktur.
+
+---
+
+**made by Kyream**

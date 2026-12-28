@@ -25,3 +25,6 @@ NE YAPAR
 
 KALDIRMA
 KALDIR dosyasına çift tıkla.
+
+made by Kyream
+https://github.com/Kyreamaep/discord-dpi

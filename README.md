@@ -6,11 +6,21 @@ Türkiye'deki Discord engelini **sadece Discord için** aşan küçük bir Windo
 
 1. **[Discord-DPI.zip'i indir](https://github.com/Kyreamaep/discord-dpi/releases/latest/download/Discord-DPI.zip)** ve bir klasöre çıkar.
 2. `KUR` dosyasına çift tıkla. "Windows bilgisayarınızı korudu" derse: **Ek bilgi > Yine de çalıştır**.
-3. Bundan sonra Discord'u masaüstündeki **Discord DPI** ile aç. Normal Discord simgesiyle açarsan engel yine çıkar.
+3. "Kuruldu" yazısını görünce pencereyi kapat.
 
 Discord kurulu değilse resmi kurulum dosyasını (yaklaşık 160 MB) Discord'un kendi sunucusundan indirir, Discord Inc. imzasını doğrular ve kurar. Kuruluysa ona dokunmaz.
 
-Yönetici izni gerekmez. Kaldırmak için `KALDIR` dosyasına çift tıkla.
+Yönetici izni gerekmez.
+
+## Kullanım
+
+- **Açmak:** Discord'u her zaman masaüstündeki **Discord DPI** kısayolundan aç. Normal Discord simgesiyle açarsan engel yine çıkar.
+- **İlk açılış:** Discord kendini güncelleyebilir ve bir kez kapanıp açılabilir, bekle.
+- **Discord zaten açıksa:** Yine Discord DPI'ye tıkla. Engelli açılmış Discord'u kapatıp doğru şekilde yeniden açar.
+- **Kapatmak:** Sağ alttaki Discord simgesine sağ tıklayıp çık. Program yaklaşık 1 dakika içinde kendiliğinden kapanır.
+- **İnternet değişirse** (ev, yurt, telefon): Discord'u tamamen kapatıp Discord DPI ile yeniden aç, uygun yöntemi baştan seçer.
+- **Güncellemek:** Yeni zip'i indirip `KUR`'u tekrar çalıştır. Discord DPI o sırada kapanır, sonra yeniden aç.
+- **Kaldırmak:** `KALDIR` dosyasına çift tıkla. Discord'un kendisi silinmez.
 
 ## Nasıl çalışır
 
@@ -28,11 +38,12 @@ Sürücü, Windows hizmeti veya DLL kullanmaz.
 - Bağlanılan sunucu adları bilgisayarındaki `son-oturum.log` dosyasına yazılır, hiçbir yere gönderilmez.
 - DNS sorguları Cloudflare'e, olmazsa Google veya Quad9'a gider.
 - VPN değildir, IP adresini gizlemez.
+- Kullanım verisi toplamaz, geliştiriciye hiçbir şey göndermez.
 
 ## Çalışmazsa
 
 - GoodbyeDPI, Zapret, SplitWire veya VPN açıksa kapatıp tekrar dene.
-- Olmazsa [sorun bildir](https://github.com/Kyreamaep/discord-dpi/issues): hangi interneti kullandığını yaz, `%USERPROFILE%\DiscordDPI\son-oturum.log` dosyasını ekle.
+- Olmazsa [sorun bildir](https://github.com/Kyreamaep/discord-dpi/issues): hangi interneti kullandığını yaz, `%USERPROFILE%\DiscordDPI\son-oturum.log` dosyasını ekle. Dosyada IP adresin yazmaz ama bağlandığın sunucu adları yazar; burası herkese açık, göndermeden önce göz at.
 
 ## Bilinen sınırlar
 

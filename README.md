@@ -48,6 +48,44 @@ Sürücü, Windows hizmeti veya DLL kullanmaz. Klasik Discord'da hiçbir Windows
 - VPN değildir, IP adresini gizlemez.
 - Kullanım verisi toplamaz, geliştiriciye hiçbir şey göndermez.
 
+## Sıkça sorulan sorular
+
+**Discord'u kapatınca bu da kapanıyor mu?**
+Evet, Discord tamamen kapanınca yaklaşık 1 dakika içinde. Çarpıya basmak Discord'u kapatmaz, sağ alta indirir; tamamen kapatmak için oradaki simgeye sağ tıklayıp çık.
+
+**Her seferinde Discord DPI'den mi açmam lazım?**
+Evet. Normal simgeden açarsan Discord engelli açılır. Discord, Windows'la birlikte kendiliğinden açılıyorsa Discord'un ayarlarından otomatik başlatmayı kapat.
+
+**Normal simgeden açtım, bağlanmıyor. Ne yapayım?**
+Discord DPI'ye tıkla, Discord'u kapatıp doğru şekilde yeniden açar.
+
+**Oyunlarımı ya da internet hızımı etkiler mi?**
+Hayır. Oyunlar ve diğer siteler bu programdan geçmez, doğrudan bağlanır.
+
+**Sesli sohbet çalışıyor mu?**
+Klasik Discord'da denendi, çalışıyor. Ses verisi programdan geçmez, doğrudan gider.
+
+**VPN mi bu? IP adresimi gizler mi?**
+Hayır, VPN değil ve IP adresini gizlemez.
+
+**Şifremi veya mesajlarımı görebilir mi?**
+Hayır. Trafik şifreli geçer, program şifreyi açmaz. Kodun tamamı [burada](DiscordDPI.cs), okuyabilirsin.
+
+**Windows neden uyarı veriyor?**
+Dosyalar internetten indiği ve imzalı olmadığı için. "Ek bilgi > Yine de çalıştır" ile devam edebilirsin; emin değilsen önce dosyaları Not Defteri'yle açıp oku.
+
+**Discord'um yok, engelliyken nasıl kuracağım?**
+`KUR` hallediyor. Resmi kurulumu kendi üzerinden indirip kurar.
+
+**GoodbyeDPI bende çalışmıyordu, bu çalışır mı?**
+Çalışabilir, garantisi yok. Her açılışta 9 yöntem deneyip o internette çalışanı seçer. GoodbyeDPI açıksa önce kapat.
+
+**"No Access" yazıyor, neden?**
+Hesabında Rust sürümünün izni yok, engelle ilgisi yok. Ne yapacağın [Rust sürümü](#rust-sürümü-phoenix) bölümünde.
+
+**Telefonda, Mac'te veya Linux'ta çalışır mı?**
+Hayır, sadece Windows.
+
 ## Çalışmazsa
 
 - GoodbyeDPI, Zapret, SplitWire veya VPN açıksa kapatıp tekrar dene.
